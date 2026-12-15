@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a5bd3">
+<title>PrintaNIX – Impression en ligne</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--b:#0a5bd3;--bd:#074aae;--bg:#f2f6fc;--c:#fff;--t:#0e1a2e;--m:#5b6b82;--l:#d9e3f2;--g:#12a150}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1220;--c:#131d30;--t:#eaf0fb;--m:#93a4bf;--l:#25344f}}
+*{box-sizing:border-box;margin:0}
+body{font:16px/1.4 Manrope,system-ui,sans-serif;background:var(--bg);color:var(--t);min-height:100dvh;padding-bottom:env(safe-area-inset-bottom)}
+.hero{background:linear-gradient(160deg,var(--b),var(--bd));color:#fff;padding:calc(18px + env(safe-area-inset-top)) 20px 84px}
+.in{max-width:520px;margin:auto}
+.hero b{font-size:20px;font-weight:800;letter-spacing:-.02em}
+.hero h1{font-size:28px;line-height:1.15;font-weight:800;margin-top:22px;max-width:13ch}
+.card{background:var(--c);border-radius:20px;box-shadow:0 10px 30px rgba(7,74,174,.15);width:calc(100% - 32px);max-width:520px;margin:-58px auto 24px;padding:20px}
+h2{font-size:18px;font-weight:800;margin-bottom:12px}
+.bar{height:4px;background:var(--l);border-radius:4px;margin-bottom:16px}
+.bar i{display:block;height:100%;background:var(--b);border-radius:4px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chip{all:unset;box-sizing:border-box;cursor:pointer;border:1.5px solid var(--l);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:2px}
+.chip small{color:var(--m);font-size:12px}
+.chip.on{border-color:var(--b);background:color-mix(in srgb,var(--b) 9%,transparent)}
+:focus-visible{outline:2px solid var(--b);outline-offset:2px}
+.qty{display:flex;align-items:center;gap:14px;margin-top:14px}
+.qty span{flex:1;color:var(--m)}
+.qty button{width:38px;height:38px;border-radius:50%;border:1.5px solid var(--l);background:none;color:inherit;font-size:20px;cursor:pointer}
+input,textarea,select{width:100%;font:inherit;color:inherit;background:transparent;border:1.5px solid var(--l);border-radius:12px;padding:12px;margin-top:10px}
+textarea{min-height:84px;resize:vertical}
+.file{display:block;border:1.5px dashed var(--b);color:var(--b);border-radius:12px;padding:14px;margin-top:10px;text-align:center;cursor:pointer;font-weight:600}
+.file input{display:none}
+.btn{border:0;border-radius:12px;background:var(--b);color:#fff;font:inherit;font-weight:700;padding:14px 20px;cursor:pointer}
+.btn:disabled{opacity:.5}
+.ghost{background:transparent;color:var(--b);border:1.5px solid var(--l)}
+.foot{display:flex;align-items:center;gap:10px;margin-top:18px}
+.tot{flex:1}.tot small{display:block;color:var(--m);font-size:12px}.tot b{font-size:18px}
+.err{color:#c62828;font-size:14px;margin-top:10px}
+.done{text-align:center;padding:10px 0}
+.ok{width:56px;height:56px;border-radius:50%;background:var(--g);color:#fff;display:grid;place-items:center;margin:0 auto 12px;font-size:28px}
+.code{font-weight:800;font-size:22px;letter-spacing:.04em;margin:8px 0}
+.adm{max-width:720px;margin:auto;padding:calc(16px + env(safe-area-inset-top)) 16px 24px}
+.top{display:flex;justify-content:space-between;align-items:center}
+.tabs{display:flex;gap:8px;overflow-x:auto;margin:14px 0}
+.tabs button{white-space:nowrap;border:1.5px solid var(--l);background:none;color:inherit;font:inherit;border-radius:20px;padding:7px 14px;cursor:pointer}
+.tabs .on{background:var(--b);color:#fff;border-color:var(--b)}
+.o,.pr{background:var(--c);border:1px solid var(--l);border-radius:14px;padding:14px;margin-bottom:10px;display:grid;gap:6px}
+.oh{display:flex;justify-content:space-between}
+.o p{color:var(--m)}.o p b,.o p a{color:var(--t)}
+.o .row{display:flex;gap:8px}.o .row>*{margin-top:0}
+.pr{grid-template-columns:1fr 1fr;gap:8px}.pr input{margin:0}
+.pr label{display:flex;align-items:center;gap:8px}.pr label input{width:auto}
+a{color:var(--b)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+// 1) Colle ici l'URL et la clé "anon" de ton projet Supabase
+const CFG = { url: "https://ozubryveioqyznsuwmws.supabase.co", key: "sb_publishable_nuZToEmpbYIC5Llr4GjPNA_2utdfQvm", cur: "FCFA", fee: 3000 };
+
+const sb = supabase.createClient(CFG.url, CFG.key);
+const app = document.getElementById("app");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const money = n => Number(n).toLocaleString("fr-FR") + " " + CFG.cur;
+const ST = ["nouvelle", "maquette", "validée", "impression", "prête", "livrée"];
+const DEMO = [
+  { id: 1, name: "Cartes de visite", pack: "lot de 100", price: 5000 },
+  { id: 2, name: "Flyers A5", pack: "lot de 100", price: 8000 },
+  { id: 3, name: "Affiche A3", pack: "l'unité", price: 1500 },
+  { id: 4, name: "Autocollants", pack: "lot de 50", price: 6000 },
+  { id: 5, name: "Bâche", pack: "le m²", price: 6000 }
+];
+const S = { step: 1, products: [], pid: null, qty: 1, service: "fichier", file: null, brief: "", name: "", phone: "", delivery: "retrait", address: "", busy: false, err: "", done: "" };
+const A = { tab: "orders", flt: "toutes", orders: [], products: [], err: "" };
+
+const prod = () => S.products.find(p => p.id == S.pid);
+const total = () => { const p = prod(); return p ? p.price * S.qty + (S.service === "design" ? CFG.fee : 0) : 0; };
+
+async function loadProducts() {
+  const { data } = await sb.from("products").select("*").eq("active", true).order("sort");
+  S.products = data && data.length ? data : DEMO;
+}
+
+/* ---------- Client ---------- */
+function clientDraw() {
+  const hero = `<div class="hero"><div class="in"><b>PrintaNIX</b><h1>Imprimez en quelques clics</h1></div></div>`;
+  let body;
+  if (S.done) {
+    body = `<div class="done"><div class="ok">✓</div><h2>Commande envoyée</h2><p class="code">${esc(S.done)}</p><p style="color:var(--m)">Nous vous contactons très vite.</p><button class="btn" data-act="new" style="margin-top:16px">Nouvelle commande</button></div>`;
+  } else {
+    let step = "";
+    if (S.step === 1) {
+      step = `<h2>Que voulez-vous imprimer ?</h2><div class="grid">${S.products.map(p => `<button class="chip ${p.id == S.pid ? "on" : ""}" data-pid="${p.id}"><b>${esc(p.name)}</b><small>${esc(p.pack)} · ${money(p.price)}</small></button>`).join("")}</div>
+      <div class="qty"><span>Quantité</span><button data-q="-1" aria-label="Moins">−</button><b>${S.qty}</b><button data-q="1" aria-label="Plus">+</button></div>`;
+    } else if (S.step === 2) {
+      const d = S.service === "design";
+      step = `<h2>Votre fichier ou votre design ?</h2><div class="grid">
+      <button class="chip ${d ? "" : "on"}" data-sv="fichier"><b>J'ai mon fichier</b></button>
+      <button class="chip ${d ? "on" : ""}" data-sv="design"><b>Créez-le pour moi</b><small>+ ${money(CFG.fee)}</small></button></div>
+      ${d ? `<textarea id="brief" placeholder="Texte, couleurs, style…">${esc(S.brief)}</textarea>` : ""}
+      <label class="file"><input type="file" id="file" accept=".pdf,.png,.jpg,.jpeg"><span id="fn">${S.file ? esc(S.file.name) : d ? "Ajouter logo ou images" : "Ajouter votre fichier"}</span></label>`;
+    } else {
+      step = `<h2>Vos coordonnées</h2><input id="nm" placeholder="Nom" autocomplete="name" value="${esc(S.name)}"><input id="ph" type="tel" placeholder="Téléphone" autocomplete="tel" value="${esc(S.phone)}">
+      <div class="grid" style="margin-top:12px"><button class="chip ${S.delivery === "retrait" ? "on" : ""}" data-dv="retrait"><b>Retrait</b></button><button class="chip ${S.delivery === "livraison" ? "on" : ""}" data-dv="livraison"><b>Livraison</b></button></div>
+      ${S.delivery === "livraison" ? `<input id="ad" placeholder="Adresse de livraison" autocomplete="street-address" value="${esc(S.address)}">` : ""}`;
+    }
+    body = `<div class="bar"><i style="width:${S.step * 33.3}%"></i></div>${step}${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
+    <div class="foot">${S.step > 1 ? `<button class="btn ghost" data-act="back">Retour</button>` : ""}<div class="tot"><small>Total</small><b>${money(total())}</b></div>
+    <button class="btn" data-act="${S.step < 3 ? "next" : "send"}" ${S.busy ? "disabled" : ""}>${S.step < 3 ? "Continuer" : S.busy ? "Envoi…" : "Envoyer"}</button></div>`;
+  }
+  app.innerHTML = hero + `<section class="card">${body}</section>`;
+}
+
+function fail(m) { S.err = m; clientDraw(); }
+
+async function send() {
+  if (!S.name.trim() || !S.phone.trim()) return fail("Indiquez votre nom et votre téléphone.");
+  if (S.delivery === "livraison" && !S.address.trim()) return fail("Indiquez l'adresse de livraison.");
+  S.busy = true; S.err = ""; clientDraw();
+  try {
+    let path = null;
+    if (S.file) {
+      if (S.file.size > 25 * 1024 * 1024) throw new Error("size");
+      const ext = (S.file.name.split(".").pop() || "bin").toLowerCase().replace(/[^a-z0-9]/g, "");
+      path = crypto.randomUUID() + "." + ext;
+      const up = await sb.storage.from("files").upload(path, S.file);
+      if (up.error) throw up.error;
+    }
+    const p = prod();
+    const code = "P-" + Math.random().toString(36).slice(2, 6).toUpperCase() + String(Date.now()).slice(-3);
+    const r = await sb.from("orders").insert({ code, product_id: p.id, product_name: p.name, qty: S.qty, service: S.service, brief: S.brief || null, file_path: path, name: S.name.trim(), phone: S.phone.trim(), delivery: S.delivery, address: S.delivery === "livraison" ? S.address.trim() : null, total: total() });
+    if (r.error) throw r.error;
+    S.done = code;
+  } catch (e) {
+    S.err = e.message === "size" ? "Fichier trop lourd (25 Mo maximum)." : "Envoi impossible. Vérifiez votre connexion et réessayez.";
+  }
+  S.busy = false; clientDraw();
+}
+
+/* ---------- Admin ---------- */
+async function adminDraw() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) {
+    app.innerHTML = `<div class="adm"><h2>Espace admin</h2><input id="em" type="email" placeholder="E-mail" autocomplete="username"><input id="pw" type="password" placeholder="Mot de passe" autocomplete="current-password"><button class="btn" data-act="login" style="margin-top:12px;width:100%">Se connecter</button>${A.err ? `<p class="err">${esc(A.err)}</p>` : ""}</div>`;
+    return;
+  }
+  const [o, p] = await Promise.all([sb.from("orders").select("*").order("created_at", { ascending: false }), sb.from("products").select("*").order("sort")]);
+  A.orders = o.data || []; A.products = p.data || [];
+  const cnt = s => A.orders.filter(x => x.status === s).length;
+  let list;
+  if (A.tab === "orders") {
+    const rows = A.orders.filter(x => A.flt === "toutes" || x.status === A.flt);
+    list = `<div class="tabs">${["toutes", ...ST].map(s => `<button class="${A.flt === s ? "on" : ""}" data-flt="${s}">${s}${s === "toutes" ? ` (${A.orders.length})` : ` (${cnt(s)})`}</button>`).join("")}</div>` +
+      (rows.length ? rows.map(x => `<article class="o"><div class="oh"><b>${esc(x.code)}</b><span>${new Date(x.created_at).toLocaleDateString("fr-FR", { day: "2-digit", month: "short" })}</span></div>
+      <p><b>${esc(x.name)}</b> · <a href="tel:${esc(x.phone)}">${esc(x.phone)}</a></p>
+      <p>${esc(x.product_name)} × ${x.qty} · ${x.service === "design" ? "Design" : "Fichier"} · <b>${money(x.total)}</b></p>
+      ${x.brief ? `<p>${esc(x.brief)}</p>` : ""}
+      <p>${x.delivery === "livraison" ? "Livraison : " + esc(x.address) : "Retrait en boutique"}</p>
+      <div class="row"><input data-of="deposit" data-id="${x.id}" type="number" min="0" value="${x.deposit || 0}" placeholder="Acompte reçu" aria-label="Acompte reçu"><input data-of="cost" data-id="${x.id}" type="number" min="0" value="${x.cost ?? ""}" placeholder="Coût imprimeur" aria-label="Coût imprimeur"></div>
+      <p>Reste à payer : <b>${money(Math.max(0, x.total - (x.deposit || 0)))}</b>${x.cost != null ? " · Marge : <b>" + money(x.total - x.cost) + "</b>" : ""}</p>
+      <input data-of="note" data-id="${x.id}" value="${esc(x.note)}" placeholder="Note interne" aria-label="Note interne">
+      <div class="row"><select data-st="${x.id}">${ST.map(s => `<option ${s === x.status ? "selected" : ""}>${s}</option>`).join("")}</select>
+      ${x.file_path ? `<button class="btn ghost" data-file="${esc(x.file_path)}">Fichier</button>` : ""}<button class="btn ghost" data-del="${x.id}">Supprimer</button></div></article>`).join("") : `<p style="color:var(--m)">Aucune commande.</p>`);
+  } else {
+    list = A.products.map(x => `<div class="pr" data-id="${x.id}"><input data-f="name" value="${esc(x.name)}" aria-label="Nom"><input data-f="pack" value="${esc(x.pack)}" aria-label="Lot"><input data-f="price" type="number" value="${x.price}" aria-label="Prix"><label><input type="checkbox" data-f="active" ${x.active ? "checked" : ""}>Actif</label></div>`).join("") +
+      `<button class="btn" data-act="addp">Ajouter un produit</button>`;
+  }
+  app.innerHTML = `<div class="adm"><div class="top"><h2 style="margin:0">Admin</h2><button class="btn ghost" data-act="out">Quitter</button></div>
+  <div class="tabs"><button class="${A.tab === "orders" ? "on" : ""}" data-tab="orders">Commandes</button><button class="${A.tab === "products" ? "on" : ""}" data-tab="products">Produits</button></div>${list}</div>`;
+}
+
+/* ---------- Événements ---------- */
+app.addEventListener("click", async e => {
+  const t = e.target.closest("[data-pid],[data-q],[data-sv],[data-act],[data-tab],[data-flt],[data-file],[data-del],[data-dv]");
+  if (!t) return;
+  const d = t.dataset;
+  if (d.pid) { S.pid = +d.pid; S.err = ""; clientDraw(); }
+  else if (d.q) { S.qty = Math.max(1, S.qty + +d.q); clientDraw(); }
+  else if (d.sv) { S.service = d.sv; S.err = ""; clientDraw(); }
+  else if (d.dv) { S.delivery = d.dv; S.err = ""; clientDraw(); }
+  else if (d.tab) { A.tab = d.tab; adminDraw(); }
+  else if (d.flt) { A.flt = d.flt; adminDraw(); }
+  else if (d.file) { const w = window.open("", "_blank"); const r = await sb.storage.from("files").createSignedUrl(d.file, 300); if (r.data) w.location = r.data.signedUrl; else w.close(); }
+  else if (d.del) { if (confirm("Supprimer cette commande ?")) { await sb.from("orders").delete().eq("id", d.del); adminDraw(); } }
+  else if (d.act === "next") {
+    if (S.step === 1 && !S.pid) return fail("Choisissez un produit.");
+    if (S.step === 2 && S.service === "fichier" && !S.file) return fail("Ajoutez votre fichier.");
+    S.step++; S.err = ""; clientDraw();
+  }
+  else if (d.act === "back") { S.step--; S.err = ""; clientDraw(); }
+  else if (d.act === "send") send();
+  else if (d.act === "new") { Object.assign(S, { step: 1, pid: null, qty: 1, service: "fichier", file: null, brief: "", name: "", phone: "", delivery: "retrait", address: "", done: "", err: "" }); clientDraw(); }
+  else if (d.act === "login") {
+    const r = await sb.auth.signInWithPassword({ email: document.getElementById("em").value, password: document.getElementById("pw").value });
+    A.err = r.error ? "E-mail ou mot de passe incorrect." : ""; adminDraw();
+  }
+  else if (d.act === "out") { await sb.auth.signOut(); adminDraw(); }
+  else if (d.act === "addp") { await sb.from("products").insert({ name: "Nouveau produit", pack: "", price: 0, sort: A.products.length + 1 }); adminDraw(); }
+});
+app.addEventListener("input", e => {
+  const t = e.target;
+  if (t.id === "brief") S.brief = t.value;
+  if (t.id === "nm") S.name = t.value;
+  if (t.id === "ph") S.phone = t.value;
+  if (t.id === "ad") S.address = t.value;
+});
+app.addEventListener("change", async e => {
+  const t = e.target;
+  if (t.id === "file") { S.file = t.files[0] || null; document.getElementById("fn").textContent = S.file ? S.file.name : "Ajouter votre fichier"; S.err = ""; }
+  else if (t.dataset.st) await sb.from("orders").update({ status: t.value }).eq("id", t.dataset.st);
+  else if (t.dataset.of) {
+    const k = t.dataset.of;
+    const v = k === "note" ? t.value : k === "deposit" ? (+t.value || 0) : (t.value === "" ? null : +t.value);
+    await sb.from("orders").update({ [k]: v }).eq("id", t.dataset.id); adminDraw();
+  }
+  else if (t.dataset.f) {
+    const row = t.closest(".pr");
+    const v = t.dataset.f === "active" ? t.checked : t.dataset.f === "price" ? +t.value : t.value;
+    await sb.from("products").update({ [t.dataset.f]: v }).eq("id", row.dataset.id);
+  }
+});
+
+const draw = () => location.hash === "#admin" ? adminDraw() : clientDraw();
+window.addEventListener("hashchange", draw);
+S.products = DEMO;
+draw();
+loadProducts().then(() => { if (location.hash !== "#admin" && !S.done) clientDraw(); });
+</script>
+</body>
+</html>
